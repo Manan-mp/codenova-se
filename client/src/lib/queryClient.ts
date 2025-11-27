@@ -7,11 +7,11 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
-export async function apiRequest(
+export async function apiRequest<T = unknown>(
   method: string,
   url: string,
   data?: unknown | undefined,
-): Promise<Response> {
+): Promise<T> {
   const res = await fetch(url, {
     method,
     headers: data ? { "Content-Type": "application/json" } : {},
@@ -20,7 +20,14 @@ export async function apiRequest(
   });
 
   await throwIfResNotOk(res);
-  return res;
+  
+  // Handle empty responses (e.g., 204 No Content)
+  const text = await res.text();
+  if (!text) {
+    return undefined as T;
+  }
+  
+  return JSON.parse(text) as T;
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
